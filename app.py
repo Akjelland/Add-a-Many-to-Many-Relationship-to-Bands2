@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
 from dotenv import load_dotenv
-from model import db, Bands, Members, Albums, Memberships, admin
+from model import db, Bands, Members, Albums, Memberships, Contributers, admin
 from flask_admin.contrib.sqla import ModelView
 import os
 
@@ -20,6 +20,7 @@ admin.add_view(ModelView(Bands, db.session, category="Bands"))
 admin.add_view(ModelView(Members, db.session, category="Members"))
 admin.add_view(ModelView(Memberships, db.session, category="Members"))
 admin.add_view(ModelView(Albums, db.session, category="Albums"))
+admin.add_view(ModelView(Contributers, db.session, category="Albums"))
 
 
 # ==========================
@@ -38,14 +39,17 @@ def index():
 def view_by_band():
     bands = Bands.query.all()
     memberships = Memberships.query.all()
-    return render_template('display_by_band.html', bands=bands, memberships=memberships)
+    album = Albums.query.all()
+    contributers = Contributers.query.all()
+    return render_template('display_by_band.html', bands=bands, memberships=memberships, album=album, contributers=contributers)
 
 
 @app.route('/bands/view/<int:id>')
 def view_band(id):
     band = Bands.query.get_or_404(id)
     memberships = Memberships.query.all()
-    return render_template('view_band.html', band=band, memberships=memberships)
+    album = Albums.query.all()
+    return render_template('view_band.html', band=band, memberships=memberships, album=album)
 
 
 @app.route('/members/view')
@@ -97,13 +101,32 @@ def add_album():
         new_album = Albums(
             AlbumTitle=request.form['albumtitle'],
             ReleaseYear=request.form['releaseyear'],
-            BandID=request.form['bandid']
+            # BandID="tempID"
         )
         db.session.add(new_album)
         db.session.commit()
         return redirect(url_for('view_by_band'))
-    return render_template('add_album.html', bands=bands)
+    return render_template('add_album.html', bands=bands, album=Albums)
 
+@app.route('/contributer/add', methods=['GET', 'POST'])
+def add_contributer():
+    bands = Bands.query.all()
+    albums = Albums.query.all()
+    if request.method == 'POST':
+        try:
+            contributer = Contributers(
+                BandID=request.form.get('bandid'),
+                AlbumID=request.form.get('albumid'),
+                # ContrubuterID = request.form.get('contributerid')
+            )
+            db.session.add(contributer)
+            db.session.commit()
+            return redirect(url_for('view_by_band'))
+        except Exception as e:
+            db.session.rollback()
+            error = f"Error adding new contributer: {e}"
+            return render_template('add_contributer.html', bands=bands, albums=albums,error=error)
+    return render_template('add_contributer.html', bands=bands, albums=albums)
 
 @app.route('/memberships/add', methods=['GET', 'POST'])
 def add_membership():

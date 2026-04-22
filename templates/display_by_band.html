@@ -30,8 +30,8 @@
 
     <h4>Albums</h4>
     <ul>
-        {% for album in band.albums %}
-        <li>{{ album.AlbumTitle }} ({{ album.ReleaseYear }})</li>
+        {% for a in band.contributers %}
+        <li>{{ a.contributer.AlbumTitle }} ({{ a.contributer.ReleaseYear }})</li>
         {% endfor %}
     </ul>
 </section>
